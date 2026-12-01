@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Snacky 管理画面</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --ring: rgba(11,11,11,0.10);
+  --wash: rgba(11,11,11,0.04);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --good-text: #006300;
+  --critical: #d03b3b;
+  --warning: #fab219;
+  --accent: #16213e;
+  --accent-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --ring: rgba(255,255,255,0.10);
+    --wash: rgba(255,255,255,0.05);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --good-text: #0ca30c;
+    --critical: #d03b3b;
+    --accent: #f0efec;
+    --accent-ink: #0b0b0b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --ring: rgba(255,255,255,0.10);
+  --wash: rgba(255,255,255,0.05);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --good-text: #0ca30c;
+  --critical: #d03b3b;
+  --accent: #f0efec;
+  --accent-ink: #0b0b0b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page); color: var(--ink);
+  font: 14px/1.5 system-ui, -apple-system, "Hiragino Sans", "Segoe UI", sans-serif;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 2px; }
+.sub { color: var(--ink-2); font-size: 12.5px; margin: 0; }
+.muted { color: var(--muted); }
+button, select, input { font: inherit; color: inherit; }
+
+/* Login */
+#login { max-width: 360px; margin: 18vh auto 0; padding: 0 16px; }
+#login form { display: grid; gap: 10px; margin-top: 16px; }
+#login input[type=password] {
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ring); background: var(--surface);
+}
+.check { display: flex; gap: 6px; align-items: center; color: var(--ink-2); font-size: 13px; }
+.primary {
+  padding: 10px 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--accent-ink);
+  font-weight: 700; cursor: pointer;
+}
+.error { color: var(--critical); font-size: 13px; min-height: 1.5em; margin: 0; }
+
+/* Header + filters (one row, above everything they scope) */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px; margin-bottom: 14px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 6px 12px; cursor: pointer; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg button:not([aria-pressed="true"]):hover { background: var(--wash); }
+.field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.field input, .field select {
+  width: 72px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--ring); background: var(--surface);
+}
+.field select { width: auto; }
+.ghost { border: 1px solid var(--ring); background: var(--surface); border-radius: 10px; padding: 6px 12px; cursor: pointer; color: var(--ink-2); }
+.ghost:hover { background: var(--wash); }
+.envnote { font-size: 12px; color: var(--ink-2); }
+#content.loading { opacity: .5; transition: opacity .15s; }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 12px 14px; }
+.tile .label { font-size: 12px; color: var(--ink-2); }
+.tile .value { font-size: 24px; font-weight: 800; margin-top: 2px; }
+.tile .note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.neg { color: var(--critical); }
+
+/* Cards and charts */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 14px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.key-rect { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.key-line { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring);
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12);
+  white-space: nowrap; z-index: 2; display: none;
+}
+.tip .t-day { color: var(--ink-2); margin-bottom: 4px; }
+.tip .t-row { display: flex; align-items: center; gap: 6px; }
+.tip .t-row b { font-variant-numeric: tabular-nums; }
+.tip .t-row span { color: var(--ink-2); }
+details.table-view { margin-top: 8px; font-size: 12.5px; }
+details.table-view summary { cursor: pointer; color: var(--ink-2); }
+
+/* Feature bars */
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(84px, 120px) 1fr auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.bar-track { height: 10px; border-radius: 0 4px 4px 0; position: relative; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--series-1); }
+.bar-row .v { font-variant-numeric: tabular-nums; color: var(--ink); }
+.bar-row .n { color: var(--ink-2); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-size: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--ring); }
+.badge.warn { border-color: var(--warning); }
+.badge.warn::before { content: "▲"; font-size: 9px; color: var(--warning); }
+.state-trial { color: var(--series-1); }
+.state-active { color: var(--good-text); }
+.state-expired { color: var(--muted); }
+.foot { margin-top: 18px; font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <h1>Snacky 管理画面</h1>
+  <p class="sub">管理用のパスワードを入れてください。</p>
+  <form id="login-form">
+    <input id="key" type="password" autocomplete="current-password" placeholder="パスワード" required>
+    <label class="check"><input id="remember" type="checkbox"> この端末で覚えておく</label>
+    <button class="primary" type="submit">開く</button>
+    <p class="error" id="login-error" role="alert"></p>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <header>
+    <div>
+      <h1>Snacky 管理画面</h1>
+      <p class="sub" id="range-label"></p>
+    </div>
+    <button class="ghost" id="logout" type="button">ログアウト</button>
+  </header>
+
+  <div class="filters" role="group" aria-label="表示の条件">
+    <div class="seg" id="days" role="group" aria-label="期間">
+      <button type="button" data-v="7">7日</button>
+      <button type="button" data-v="30">30日</button>
+      <button type="button" data-v="90">90日</button>
+    </div>
+    <div class="seg" id="env" role="group" aria-label="環境">
+      <button type="button" data-v="Production">本番</button>
+      <button type="button" data-v="Sandbox">テスト</button>
+    </div>
+    <label class="field">1ドル <input id="rate" type="number" min="50" max="400" step="1"> 円</label>
+    <label class="field">手数料
+      <select id="fee"><option value="0.15">15%</option><option value="0.30">30%</option></select>
+    </label>
+    <button class="ghost" id="reload" type="button">更新</button>
+    <span class="envnote" id="envnote"></span>
+  </div>
+
+  <div id="content">
+    <div class="tiles" id="tiles"></div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card-head">
+          <div><h2>売上と費用</h2><p class="sub">1日ごと・円（売上は手取りの概算、費用は AI の費用）</p></div>
+          <div class="legend" id="money-legend"></div>
+        </div>
+        <div class="chart" id="money-chart"></div>
+        <details class="table-view"><summary>表で見る</summary><div class="table-wrap" id="money-table"></div></details>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <div><h2>使っている人</h2><p class="sub">1日ごとの端末の数</p></div>
+          <div class="legend" id="people-legend"></div>
+        </div>
+        <div class="chart" id="people-chart"></div>
+        <details class="table-view"><summary>表で見る</summary><div class="table-wrap" id="people-table"></div></details>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card">
+        <div class="card-head"><div><h2>機能ごとの費用</h2><p class="sub">期間の合計・円</p></div></div>
+        <div class="bars" id="features"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><div><h2>契約</h2><p class="sub">今の状態。売上は期間の合計（税込・手数料を引く前）</p></div></div>
+        <div class="table-wrap" id="subs"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div><h2>端末ごと</h2><p class="sub">期間中に使った端末・費用の多い順（上位200）</p></div>
+        <label class="field"><input id="heavy" type="number" min="0" step="10"> 円/日 を超えたら印</label>
+      </div>
+      <div class="table-wrap" id="devices"></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const API = 'https://jlsjtqmztkqazviyktzi.supabase.co/functions/v1/admin';
+  const KEY_STORE = 'snackyAdminKey';
+  const PREFS = 'snackyAdminPrefs';
+  const DEMO = new URLSearchParams(location.search).has('demo');
+
+  // ── Storage (may be unavailable: private windows, blocked site data) ──
+  const store = {
+    get(area, k) { try { return window[area].getItem(k); } catch { return null; } },
+    set(area, k, v) { try { window[area].setItem(k, v); } catch {} },
+    del(area, k) { try { window[area].removeItem(k); } catch {} },
+  };
+  const prefs = Object.assign({ days: 30, env: 'Production', rate: 150, fee: 0.15, heavy: 60 },
+    (() => { try { return JSON.parse(store.get('localStorage', PREFS) || '{}'); } catch { return {}; } })());
+  const savePrefs = () => store.set('localStorage', PREFS, JSON.stringify(prefs));
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v);
+    }
+    for (const kid of kids) n.append(kid);
+    return n;
+  };
+  const SVG = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs = {}) => {
+    const n = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+
+  // ── Money ──
+  const yen = (v) => `${v < 0 ? '−' : ''}${Math.round(Math.abs(v)).toLocaleString('ja-JP')}円`;
+  // A sale in yen before Apple's cut: Apple's price is in thousandths of the currency
+  const grossYen = (price, currency) => {
+    const v = price / 1000;
+    if (currency === 'JPY') return v;
+    if (currency === 'USD') return v * prefs.rate;
+    return null; // other currencies: not converted (listed apart)
+  };
+  // What reaches the bank, roughly: Japan's prices include 10% consumption tax, then Apple's fee
+  const netYen = (gross, jpn) => (jpn ? gross / 1.1 : gross) * (1 - prefs.fee);
+  const costYen = (usd) => usd * prefs.rate;
+
+  let data = null;
+
+  // ── Login ──
+  const key = () => store.get('sessionStorage', KEY_STORE) || store.get('localStorage', KEY_STORE);
+  function showLogin(message = '') {
+    $('app').hidden = true;
+    $('login').hidden = false;
+    $('login-error').textContent = message;
+    $('key').focus();
+  }
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const k = $('key').value.trim();
+    store.set('sessionStorage', KEY_STORE, k);
+    if ($('remember').checked) store.set('localStorage', KEY_STORE, k);
+    $('key').value = '';
+    await load();
+  });
+  $('logout').addEventListener('click', () => {
+    store.del('sessionStorage', KEY_STORE);
+    store.del('localStorage', KEY_STORE);
+    data = null;
+    showLogin();
+  });
+
+  // ── Filters ──
+  function bindSeg(id, prop, parse) {
+    const seg = $(id);
+    const paint = () => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(parse(b.dataset.v) === prefs[prop])));
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      prefs[prop] = parse(b.dataset.v);
+      savePrefs();
+      paint();
+      load();
+    });
+    paint();
+  }
+  bindSeg('days', 'days', Number);
+  bindSeg('env', 'env', String);
+  $('rate').value = prefs.rate;
+  $('fee').value = String(prefs.fee);
+  $('heavy').value = prefs.heavy;
+  $('rate').addEventListener('change', () => { prefs.rate = Number($('rate').value) || 150; savePrefs(); render(); });
+  $('fee').addEventListener('change', () => { prefs.fee = Number($('fee').value); savePrefs(); render(); });
+  $('heavy').addEventListener('change', () => { prefs.heavy = Number($('heavy').value) || 0; savePrefs(); render(); });
+  $('reload').addEventListener('click', () => load());
+
+  // ── Loading ──
+  async function load() {
+    if (DEMO) { data = demoData(); return show(); }
+    const k = key();
+    if (!k) return showLogin();
+    $('content').classList.add('loading'); // keep the last render while refetching
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': k },
+        body: JSON.stringify({ days: prefs.days, env: prefs.env }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 429) {
+        store.del('sessionStorage', KEY_STORE);
+        store.del('localStorage', KEY_STORE);
+        return showLogin(body.error || 'パスワードが違います');
+      }
+      if (!res.ok) throw new Error(body.error || `エラー ${res.status}`);
+      data = body;
+      show();
+    } catch (e) {
+      if (!data) showLogin(`読み込めませんでした（${e.message}）`);
+      else $('envnote').textContent = `更新できませんでした（${e.message}）`;
+    } finally {
+      $('content').classList.remove('loading');
+    }
+  }
+  function show() {
+    $('login').hidden = true;
+    $('app').hidden = false;
+    render();
+  }
+
+  // ── Rendering ──
+  function render() {
+    if (!data) return;
+    const days = data.daily.map(d => {
+      let net = 0;
+      for (const s of d.sales) {
+        const g = grossYen(s.price, s.currency);
+        if (g !== null) net += netYen(g, s.jpn);
+      }
+      return { day: d.day, net, cost: costYen(Number(d.cost_usd)), active: d.active, lesson: d.lesson, trials: d.trials, charges: d.charges };
+    });
+    const total = (f) => days.reduce((a, d) => a + f(d), 0);
+    const net = total(d => d.net);
+    const cost = total(d => d.cost);
+    const s = data.subscriptions;
+    const paid = s.paid_monthly + s.paid_yearly;
+    const conv = s.trials_ended ? Math.round(s.trials_converted / s.trials_ended * 100) : null;
+    const lastActive = days.length ? days[days.length - 1].active : 0;
+
+    $('range-label').textContent = `${md(data.first_day)}〜${md(data.today)}（日本時間）・${prefs.env === 'Sandbox' ? 'テスト（TestFlight・審査）の購入' : '本番の購入'}`;
+    $('envnote').textContent = prefs.env === 'Sandbox' ? 'テストの購入は実際の売上ではありません。費用と利用者は本番・テスト共通です。' : '';
+
+    const tiles = $('tiles');
+    tiles.replaceChildren(
+      tile('有料会員', `${paid}人`, `月額 ${s.paid_monthly}・年額 ${s.paid_yearly}`),
+      tile('無料体験中', `${s.trial}人`, `期間中に始めた人 ${s.started_in_range}`),
+      tile('体験→有料', conv === null ? '−' : `${conv}%`, `体験が終わった ${s.trials_ended}人のうち ${s.trials_converted}人`),
+      tile('売上（手取りの概算）', yen(net), `手数料${Math.round(prefs.fee * 100)}%・消費税を引いた額`),
+      tile('AI の費用', yen(cost), `1ドル${prefs.rate}円で換算`),
+      tile('利益（概算）', yen(net - cost), '売上 − AI の費用', net - cost < 0),
+      tile('今日使った人', `${lastActive}人`, `期間中に使った端末 ${data.devices.length}`),
+    );
+
+    // Revenue and cost: two series, same unit (yen) - one axis
+    const money = [
+      { name: '売上', color: 'var(--series-1)', get: d => d.net },
+      { name: '費用', color: 'var(--series-2)', get: d => d.cost },
+    ];
+    legend($('money-legend'), money, 'rect');
+    barChart($('money-chart'), days, money, yen);
+    table($('money-table'), ['日付', '売上', '費用', '差'], days.map(d => [md(d.day), yen(d.net), yen(d.cost), yen(d.net - d.cost)]), [1, 2, 3]);
+
+    const people = [
+      { name: '使った人', color: 'var(--series-1)', get: d => d.active },
+      { name: '今日の単語をした人', color: 'var(--series-2)', get: d => d.lesson },
+    ];
+    legend($('people-legend'), people, 'line');
+    lineChart($('people-chart'), days, people, v => `${v}人`);
+    table($('people-table'), ['日付', '使った人', '今日の単語', '体験開始', 'チャージ'], days.map(d => [md(d.day), d.active, d.lesson, d.trials, d.charges]), [1, 2, 3, 4]);
+
+    renderFeatures();
+    renderSubs();
+    renderDevices(days.length);
+    $('foot').textContent = `${new Date(data.generated_at).toLocaleString('ja-JP')} 時点。売上は Apple の価格からの概算で、実際の入金額は App Store Connect の「Payments and Financial Reports」で確かめてください。AI の費用の記録は90日分です。`;
+  }
+
+  const md = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-').map(Number); return `${m}/${d}`; };
+  function tile(label, value, note, negative) {
+    return el('div', { class: 'tile' },
+      el('div', { class: 'label', text: label }),
+      el('div', { class: `value${negative ? ' neg' : ''}`, text: value }),
+      el('div', { class: 'note', text: note }));
+  }
+  function legend(node, series, kind) {
+    node.replaceChildren(...series.map(s => {
+      const key = el('i', { class: kind === 'line' ? 'key-line' : 'key-rect' });
+      key.style.background = s.color;
+      return el('span', {}, key, document.createTextNode(s.name));
+    }));
+  }
+  function table(node, head, rows, numCols = []) {
+    const t = el('table');
+    const tr = el('tr');
+    head.forEach((h, i) => tr.append(el('th', { class: numCols.includes(i) ? 'num' : '', text: h })));
+    t.append(el('thead', {}, tr));
+    const tb = el('tbody');
+    for (const r of rows) {
+      const row = el('tr');
+      r.forEach((c, i) => row.append(el('td', { class: numCols.includes(i) ? 'num' : '', text: String(c) })));
+      tb.append(row);
+    }
+    t.append(tb);
+    node.replaceChildren(t);
+  }
+
+  // ── Charts (inline SVG) ──
+  // Drawn at the card's own width, so the text stays 11px on a phone too
+  let W = 560;
+  const H = 220, PAD = { l: 52, r: 8, t: 10, b: 24 };
+  const fitWidth = (node) => { W = Math.max(280, Math.round(node.getBoundingClientRect().width) || 560); };
+  // The axis top: 4 equal steps of 1, 2 or 5 x 10^k, so every tick is a round number
+  function niceMax(v, integer) {
+    if (!(v > 0)) return 4;
+    const raw = v / 4;
+    const p = 10 ** Math.floor(Math.log10(raw));
+    let step = [1, 2, 5, 10].map(m => m * p).find(st => st >= raw);
+    if (integer) step = Math.max(1, Math.ceil(step));
+    return step * 4;
+  }
+  const tickYen = (v) => (v >= 10000 ? `${(v / 10000).toLocaleString('ja-JP')}万` : v.toLocaleString('ja-JP'));
+  function frame(node, rows, max, fmt) {
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
+    const ih = H - PAD.t - PAD.b;
+    for (let i = 0; i <= 4; i++) {
+      const v = max * i / 4;
+      const y = PAD.t + ih - ih * i / 4;
+      svg.append(svgEl('line', { x1: PAD.l, x2: W - PAD.r, y1: y, y2: y, stroke: i === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }));
+      const t = svgEl('text', { x: PAD.l - 6, y: y + 4, 'text-anchor': 'end' });
+      t.textContent = fmt(v);
+      svg.append(t);
+    }
+    const step = Math.max(1, Math.ceil(rows.length / Math.max(3, Math.floor(W / 80))));
+    const iw = W - PAD.l - PAD.r;
+    rows.forEach((r, i) => {
+      if (i % step && i !== rows.length - 1) return;
+      const x = PAD.l + iw * (i + 0.5) / rows.length;
+      const t = svgEl('text', { x, y: H - 6, 'text-anchor': 'middle' });
+      t.textContent = md(r.day);
+      svg.append(t);
+    });
+    const tip = el('div', { class: 'tip', role: 'status' });
+    node.replaceChildren(svg, tip);
+    return { svg, tip, ih, iw };
+  }
+  function showTip(node, tip, row, series, fmt, x) {
+    tip.replaceChildren(el('div', { class: 't-day', text: md(row.day) }),
+      ...series.map(s => {
+        const k = el('i', { class: 'key-line' });
+        k.style.background = s.color;
+        return el('div', { class: 't-row' }, k, el('b', { text: fmt(s.get(row)) }), el('span', { text: s.name }));
+      }));
+    tip.style.display = 'block';
+    const box = node.getBoundingClientRect();
+    const px = x / W * box.width;
+    const tw = tip.offsetWidth;
+    tip.style.left = `${Math.min(Math.max(0, px + 12), box.width - tw)}px`;
+    tip.style.top = '8px';
+  }
+  function hoverLayer(node, frameObj, rows, series, fmt, onMove) {
+    const { svg, tip, iw } = frameObj;
+    const hit = svgEl('rect', { x: PAD.l, y: 0, width: iw, height: H, fill: 'transparent', tabindex: 0 });
+    const pick = (clientX) => {
+      const box = svg.getBoundingClientRect();
+      const x = (clientX - box.left) / box.width * W;
+      const i = Math.min(rows.length - 1, Math.max(0, Math.floor((x - PAD.l) / iw * rows.length)));
+      return i;
+    };
+    let focusIdx = rows.length - 1;
+    const at = (i) => {
+      focusIdx = i;
+      const x = PAD.l + iw * (i + 0.5) / rows.length;
+      onMove(i, x);
+      showTip(node, tip, rows[i], series, fmt, x);
+    };
+    hit.addEventListener('pointermove', (e) => at(pick(e.clientX)));
+    hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; onMove(-1); });
+    hit.addEventListener('focus', () => at(focusIdx));
+    hit.addEventListener('blur', () => { tip.style.display = 'none'; onMove(-1); });
+    hit.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') at(Math.max(0, focusIdx - 1));
+      if (e.key === 'ArrowRight') at(Math.min(rows.length - 1, focusIdx + 1));
+    });
+    svg.append(hit);
+  }
+  function barChart(node, rows, series, fmt) {
+    fitWidth(node);
+    const max = niceMax(Math.max(0, ...rows.flatMap(r => series.map(s => s.get(r)))));
+    const f = frame(node, rows, max, tickYen);
+    const { svg, ih, iw } = f;
+    const slot = iw / rows.length;
+    const gap = 2;
+    const bw = Math.max(1, Math.min(14, (slot * 0.7 - gap * (series.length - 1)) / series.length));
+    const marks = [];
+    rows.forEach((r, i) => {
+      const x0 = PAD.l + slot * i + (slot - (bw * series.length + gap * (series.length - 1))) / 2;
+      series.forEach((s, j) => {
+        const v = Math.max(0, s.get(r));
+        const h = ih * v / max;
+        if (h <= 0) return;
+        const x = x0 + j * (bw + gap);
+        const y = PAD.t + ih - h;
+        const r4 = Math.min(4, bw / 2, h);
+        const d = `M${x},${PAD.t + ih} V${y + r4} Q${x},${y} ${x + r4},${y} H${x + bw - r4} Q${x + bw},${y} ${x + bw},${y + r4} V${PAD.t + ih} Z`;
+        const p = svgEl('path', { d, fill: s.color });
+        p.dataset.i = i;
+        svg.append(p);
+        marks.push(p);
+      });
+    });
+    hoverLayer(node, f, rows, series, fmt, (i) => marks.forEach(m => { m.style.opacity = i < 0 || Number(m.dataset.i) === i ? 1 : 0.45; }));
+  }
+  function lineChart(node, rows, series, fmt) {
+    fitWidth(node);
+    const max = niceMax(Math.max(1, ...rows.flatMap(r => series.map(s => s.get(r)))), true);
+    const f = frame(node, rows, max, v => `${v}`);
+    const { svg, ih, iw } = f;
+    const xy = (i, v) => [PAD.l + iw * (i + 0.5) / rows.length, PAD.t + ih - ih * v / max];
+    const dots = [];
+    for (const s of series) {
+      const pts = rows.map((r, i) => xy(i, s.get(r)));
+      svg.append(svgEl('path', { d: pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      const dot = svgEl('circle', { r: 4.5, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+      svg.append(dot);
+      dots.push({ dot, s });
+    }
+    const cross = svgEl('line', { y1: PAD.t, y2: PAD.t + ih, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' });
+    svg.insertBefore(cross, svg.firstChild.nextSibling);
+    hoverLayer(node, f, rows, series, fmt, (i, x) => {
+      const on = i >= 0;
+      cross.setAttribute('visibility', on ? 'visible' : 'hidden');
+      if (on) { cross.setAttribute('x1', x); cross.setAttribute('x2', x); }
+      for (const { dot, s } of dots) {
+        dot.setAttribute('visibility', on ? 'visible' : 'hidden');
+        if (on) { const [cx, cy] = xy(i, s.get(rows[i])); dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); }
+      }
+    });
+  }
+
+  // ── Features ──
+  // The x-feature names the app sends (api_log.feature): exact names first, then by prefix
+  const FEATURE_NAMES = {
+    'lesson-words': '今日の単語（作る）', 'lesson-verify': '今日の単語（確認）', 'lesson-level': '今日の単語（レベル判定）',
+    'quiz-question': 'クイズ（出題）', 'quiz-check': 'クイズ（答え合わせ）', 'quiz-nuance': 'クイズ（ニュアンス）',
+    'quiz-make-prefetch': 'クイズ（先に作る）', 'word-card': '単語カード', 'question': '質問', 'translate': '翻訳',
+    'review': '復習', 'gloss': '短い訳', 'gloss-tap': '文中の単語', 'meaning-ja': '日本語の意味', 'other': 'その他',
+  };
+  const featureName = (f) => FEATURE_NAMES[f] || (f.startsWith('quiz-make-') ? `クイズ（作る：${f.slice(10)}）` : f);
+  function renderFeatures() {
+    const rows = data.features.map(f => ({ name: featureName(f.feature), yen: costYen(Number(f.cost_usd)), replies: f.replies, devices: f.devices }));
+    const max = Math.max(1, ...rows.map(r => r.yen));
+    const node = $('features');
+    if (!rows.length) return node.replaceChildren(el('p', { class: 'sub', text: 'この期間の記録はありません' }));
+    node.replaceChildren(...rows.map(r => {
+      const fill = el('div', { class: 'bar-fill' });
+      fill.style.width = `${Math.max(1, r.yen / max * 100)}%`;
+      const row = el('div', { class: 'bar-row', title: `${r.name}：${yen(r.yen)}・${r.replies}回・${r.devices}台` },
+        el('span', { text: r.name }),
+        el('div', { class: 'bar-track' }, fill),
+        el('span', {}, el('span', { class: 'v', text: yen(r.yen) }), el('span', { class: 'n', text: `  ${r.replies}回` })));
+      return row;
+    }));
+  }
+
+  // ── Subscriptions ──
+  const PRODUCT_NAMES = { 'com.pen.svenska.monthly': '月額', 'com.pen.svenska.yearly': '年額', 'com.pen.svenska.charge': 'チャージ' };
+  function renderSubs() {
+    const s = data.subscriptions;
+    const rows = [
+      ['無料体験中', `${s.trial}人`],
+      ['有料（月額）', `${s.paid_monthly}人`],
+      ['有料（年額）', `${s.paid_yearly}人`],
+      ['期限切れ・解約', `${s.expired}人`],
+      ['返金された購入', `${s.refunded}件`],
+    ];
+    for (const x of data.sales) {
+      const g = grossYen(x.price, x.currency);
+      rows.push([`売上：${PRODUCT_NAMES[x.product_id] || x.product_id}（${x.currency}）`,
+        g === null ? `${x.count}件・${(x.price / 1000).toLocaleString('ja-JP')} ${x.currency}` : `${x.count}件・${yen(g)}`]);
+    }
+    table($('subs'), ['', ''], rows, [1]);
+    $('subs').querySelector('thead').remove();
+  }
+
+  // ── Devices ──
+  const STATE_NAMES = { trial: '体験中', active: '有料', expired: '期限切れ' };
+  function renderDevices(dayCount) {
+    const t = el('table');
+    const head = el('tr');
+    [['端末', ''], ['契約', ''], ['使った日', 'num'], ['返答', 'num'], ['費用', 'num'], ['1日あたり', 'num'], ['チャージ', 'num'], ['最後', '']]
+      .forEach(([h, c]) => head.append(el('th', { class: c, text: h })));
+    t.append(el('thead', {}, head));
+    const tb = el('tbody');
+    for (const d of data.devices) {
+      const total = costYen(Number(d.cost_usd));
+      const perDay = d.active_days ? total / d.active_days : 0;
+      const row = el('tr');
+      const id = el('td', {}, el('code', { text: `${String(d.device_id).slice(0, 8)}…`, title: d.device_id }));
+      const state = el('td');
+      if (d.state) state.append(el('span', { class: `state-${d.state}`, text: `${STATE_NAMES[d.state] || d.state}${d.plan ? `・${d.plan === 'yearly' ? '年額' : '月額'}` : ''}` }));
+      else state.append(el('span', { class: 'muted', text: 'なし' }));
+      const perDayCell = el('td', { class: 'num' });
+      perDayCell.append(document.createTextNode(yen(perDay)));
+      if (prefs.heavy > 0 && perDay > prefs.heavy) { perDayCell.append(' '); perDayCell.append(el('span', { class: 'badge warn', text: '多い' })); }
+      row.append(id, state,
+        el('td', { class: 'num', text: `${d.active_days}日` }),
+        el('td', { class: 'num', text: d.replies }),
+        el('td', { class: 'num', text: yen(total) }),
+        perDayCell,
+        el('td', { class: 'num', text: d.charges }),
+        el('td', { text: md(d.last_day) }));
+      tb.append(row);
+    }
+    t.append(tb);
+    if (!data.devices.length) return $('devices').replaceChildren(el('p', { class: 'sub', text: 'この期間に使った端末はありません' }));
+    $('devices').replaceChildren(t);
+  }
+
+  // ── Sample data for trying the page without the server (?demo) ──
+  function demoData() {
+    const n = prefs.days, out = [];
+    const today = new Date();
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(today.getTime() - i * 864e5).toISOString().slice(0, 10);
+      const active = Math.round(8 + (n - i) * 0.4 + rnd() * 6);
+      const sales = [];
+      if (rnd() > 0.55) sales.push({ currency: 'JPY', price: (rnd() > 0.7 ? 9800 : 1200) * 1000, jpn: true });
+      if (rnd() > 0.7) sales.push({ currency: 'JPY', price: 200 * 1000, jpn: true });
+      out.push({ day: d, active, lesson: Math.round(active * (0.55 + rnd() * 0.2)), cost_usd: active * (0.05 + rnd() * 0.05), sales, trials: rnd() > 0.6 ? 1 : 0, charges: rnd() > 0.8 ? 1 : 0 });
+    }
+    const devices = Array.from({ length: 14 }, (_, i) => ({
+      device_id: Array.from({ length: 32 }, () => Math.floor(rnd() * 16).toString(16)).join(''),
+      first_day: out[0].day, last_day: out[out.length - 1 - (i % 3)].day,
+      active_days: Math.max(1, Math.round(n * (0.9 - i * 0.05))), cost_usd: Math.max(0.05, 9 - i * 0.6) * n / 30,
+      replies: Math.round(400 - i * 25), charges: i < 2 ? 2 : 0,
+      state: ['active', 'trial', 'expired', null][i % 4], plan: i % 4 === 3 ? null : (i % 2 ? 'monthly' : 'yearly'),
+    }));
+    return {
+      generated_at: new Date().toISOString(), first_day: out[0].day, today: out[out.length - 1].day,
+      subscriptions: { trial: 4, paid_monthly: 6, paid_yearly: 3, expired: 5, refunded: 0, trials_ended: 12, trials_converted: 7, started_in_range: 9 },
+      sales: [
+        { product_id: 'com.pen.svenska.monthly', currency: 'JPY', count: 11, price: 13200000, storefront_jpn: 11 },
+        { product_id: 'com.pen.svenska.yearly', currency: 'JPY', count: 3, price: 29400000, storefront_jpn: 3 },
+        { product_id: 'com.pen.svenska.charge', currency: 'JPY', count: 5, price: 1000000, storefront_jpn: 5 },
+      ],
+      daily: out,
+      features: [
+        { feature: 'lesson-words', replies: 820, cost_usd: 31.2, devices: 14 },
+        { feature: 'quiz-question', replies: 760, cost_usd: 18.4, devices: 13 },
+        { feature: 'quiz-make-daily', replies: 410, cost_usd: 9.6, devices: 10 },
+        { feature: 'word-card', replies: 230, cost_usd: 5.1, devices: 12 },
+        { feature: 'question', replies: 300, cost_usd: 2.3, devices: 7 },
+        { feature: 'translate', replies: 120, cost_usd: 1.8, devices: 5 },
+      ],
+      devices,
+    };
+  }
+
+  // Charts are drawn to their width: again when it changes
+  let resizeTimer = 0;
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 150);
+  });
+
+  if (DEMO || key()) load(); else showLogin();
+})();
+</script>
+</body>
+</html>
