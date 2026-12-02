@@ -229,7 +229,7 @@ code { font-size: 12px; }
         <div class="bars" id="features"></div>
       </section>
       <section class="card">
-        <div class="card-head"><div><h2>契約</h2><p class="sub">今の状態。売上は期間の合計（税込・手数料を引く前）</p></div></div>
+        <div class="card-head"><div><h2>契約</h2><p class="sub">今の状態。解約予定は期間の終わりまで使える人、支払いの問題は Apple が請求をやり直している人。売上は期間の合計（税込・手数料を引く前）</p></div></div>
         <div class="table-wrap" id="subs"></div>
       </section>
     </div>
@@ -627,7 +627,9 @@ code { font-size: 12px; }
       ['無料体験中', `${s.trial}人`],
       ['有料（月額）', `${s.paid_monthly}人`],
       ['有料（年額）', `${s.paid_yearly}人`],
-      ['期限切れ・解約', `${s.expired}人`],
+      ['解約予定', s.renew_off === undefined ? '−' : `${s.renew_off}人`],
+      ['支払いの問題', s.billing_retry === undefined ? '−' : `${s.billing_retry}人`],
+      ['期限切れ', `${s.expired}人`],
       ['返金された購入', `${s.refunded}件`],
     ];
     for (const x of data.sales) {
@@ -696,7 +698,7 @@ code { font-size: 12px; }
     }));
     return {
       generated_at: new Date().toISOString(), first_day: out[0].day, today: out[out.length - 1].day,
-      subscriptions: { trial: 4, paid_monthly: 6, paid_yearly: 3, expired: 5, refunded: 0, trials_ended: 12, trials_converted: 7, started_in_range: 9 },
+      subscriptions: { trial: 4, paid_monthly: 6, paid_yearly: 3, expired: 5, refunded: 0, trials_ended: 12, trials_converted: 7, started_in_range: 9, renew_off: 2, billing_retry: 0 },
       sales: [
         { product_id: 'com.pen.svenska.monthly', currency: 'JPY', count: 11, price: 13200000, storefront_jpn: 11 },
         { product_id: 'com.pen.svenska.yearly', currency: 'JPY', count: 3, price: 29400000, storefront_jpn: 3 },
